@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LangBench</title>
+<link rel="icon" type="image/svg+xml" href="LangBench.svg">
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-border: #262b36;
+    --text: #e8eaed;
+    --muted: #8b93a1;
+    --accent: #a11fdd;
+    --accent-hover: #d96af1;
+    --good: #2e7d4f;
+    --good-bg: rgba(46, 125, 79, 0.18);
+    --bad: #c0392b;
+    --bad-bg: rgba(192, 57, 43, 0.18);
+    --extra: #b8860b;
+    --extra-bg: rgba(184, 134, 11, 0.18);
+    --radius: 10px;
+    --wood-1: #3b2a1e;
+    --wood-2: #32241a;
+    --wood-3: #4a3526;
+    --wood-seam: #211710;
+    --wood-knot: rgba(0, 0, 0, 0.28);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --panel-border: #dde1e8;
+      --text: #1c1f26;
+      --muted: #5c6370;
+      --accent: #3a6fd8;
+      --accent-hover: #2f5cb8;
+      --wood-1: #d9bd93;
+      --wood-2: #cdaf82;
+      --wood-3: #e8d6b0;
+      --wood-seam: #a98454;
+      --wood-knot: rgba(90, 60, 30, 0.18);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background-color: var(--wood-1);
+    background-image:
+      repeating-linear-gradient(90deg, var(--wood-seam) 0 2px, transparent 2px 240px),
+      repeating-linear-gradient(0.5deg, var(--wood-3) 0 1px, transparent 1px 5px, var(--wood-2) 5px 6px, transparent 6px 11px),
+      repeating-linear-gradient(-0.5deg, transparent 0 8px, rgba(0, 0, 0, 0.06) 8px 9px, transparent 9px 17px),
+      radial-gradient(ellipse 70px 22px at 12% 20%, var(--wood-knot), transparent 70%),
+      radial-gradient(ellipse 55px 18px at 65% 55%, var(--wood-knot), transparent 70%),
+      radial-gradient(ellipse 50px 16px at 35% 82%, var(--wood-knot), transparent 70%),
+      radial-gradient(ellipse 60px 20px at 88% 90%, var(--wood-knot), transparent 70%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 28px 20px 80px;
+  }
+  header {
+    margin: 0 auto 20px;
+    width: fit-content;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h1 .title-icon {
+    height: 1em;
+    width: 1em;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .card h2 {
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 15px;
+    line-height: 1.5;
+    font-family: inherit;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  select {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  label.field-label {
+    font-size: 12px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+  }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-hover); }
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    font-weight: 500;
+  }
+  button.secondary:hover {
+    border-color: var(--accent);
+  }
+  .swap-btn {
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    font-weight: 400;
+    padding: 8px 10px;
+  }
+  .panels-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  @media (max-width: 900px) {
+    .panels-two { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 16px;
+    min-height: 100px;
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .panel-body {
+    font-size: 15px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .toggle-btn {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  .panel-head-actions {
+    display: flex;
+    align-items: center;
+  }
+  .panel-head-actions .toggle-btn + .toggle-btn {
+    margin-left: 6px;
+  }
+  .toggle-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .notes-textarea {
+    min-height: 160px;
+  }
+  .quick-textarea {
+    min-height: 60px;
+  }
+  .quick-lang-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .quick-lang-row .hint {
+    margin: 0;
+  }
+  .quick-lang-row .swap-btn {
+    padding: 5px 8px;
+    flex-shrink: 0;
+  }
+  .diff-output {
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: rgba(128,128,128,0.04);
+  }
+  .diff-output .good {
+    background: var(--good-bg);
+    color: var(--good);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .diff-output .bad {
+    background: var(--extra-bg);
+    color: var(--extra);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .diff-output .extra {
+    background: var(--bad-bg);
+    color: var(--bad);
+    text-decoration: line-through;
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .score-line {
+    margin-top: 10px;
+    font-size: 14px;
+  }
+  .score-line b { font-size: 18px; }
+  .status {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 8px;
+    min-height: 18px;
+  }
+  .status.error { color: var(--bad); }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  a { color: var(--accent); }
+  input[type="text"] {
+    width: 100%;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .fc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .fc-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+  }
+  .fc-item.completed { opacity: 0.55; }
+  .fc-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .fc-item-front {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: text;
+  }
+  .fc-item-back {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: text;
+  }
+  .fc-item-front:hover,
+  .fc-item-back:hover {
+    text-decoration: underline dotted;
+  }
+  .fc-item-edit-input {
+    padding: 2px 6px;
+    min-width: 0;
+    width: 100%;
+  }
+  .fc-item-front-input { font-size: 14px; font-weight: 600; }
+  .fc-item-back-input { font-size: 13px; }
+  .fc-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .fc-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--good-bg);
+    color: var(--good);
+    font-weight: 600;
+    white-space: nowrap;
+    border: none;
+    cursor: pointer;
+  }
+  .fc-badge:hover {
+    background: var(--bad-bg);
+    color: var(--bad);
+  }
+  .fc-delete-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--panel-border);
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  .fc-delete-btn:hover {
+    color: var(--bad);
+    border-color: var(--bad);
+    background: transparent;
+  }
+  .fc-empty {
+    color: var(--muted);
+    font-size: 14px;
+    font-style: italic;
+    padding: 10px 0;
+  }
+  .fc-play-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .fc-play-toggle input { cursor: pointer; }
+  .fc-play-panel { text-align: center; }
+  .fc-play-progress {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 10px;
+  }
+  .fc-play-card {
+    font-size: 22px;
+    font-weight: 600;
+    min-height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    border: 1px dashed var(--panel-border);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .fc-play-card.back { color: var(--accent); }
+  .fc-play-card.flash-complete {
+    animation: fc-flash-complete 0.7s ease-in-out;
+  }
+  @keyframes fc-flash-complete {
+    0%, 100% { background-color: transparent; }
+    25% { background-color: var(--good-bg); }
+  }
+  .fc-play-controls {
+    justify-content: center;
+  }
+  .fc-play-attempt {
+    min-height: 70px;
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  .fc-playlist-notes-field {
+    margin-bottom: 14px;
+  }
+  .fc-playlist-notes {
+    min-height: 70px;
+  }
+  .fc-pair-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin: -6px 0 14px;
+  }
+  .fc-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 700px) {
+    .fc-layout { grid-template-columns: 1fr; }
+  }
+  .fc-playlist-add {
+    margin-bottom: 12px;
+    flex-wrap: nowrap;
+  }
+  .fc-playlist-add input[type="text"] { min-width: 0; }
+  .fc-playlist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fc-playlist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .fc-playlist-item:hover { border-color: var(--panel-border); }
+  .fc-playlist-item.active {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .fc-playlist-item.active .fc-playlist-name,
+  .fc-playlist-item.active .fc-playlist-count {
+    color: #fff;
+  }
+  .fc-playlist-name {
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+    min-width: 0;
+  }
+  .fc-playlist-count {
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .fc-playlist-rename-input {
+    font-size: 14px;
+    font-weight: 600;
+    padding: 2px 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .fc-item-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .fc-menu-wrap { position: relative; }
+  .fc-menu-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--panel-border);
+    padding: 5px 9px;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .fc-menu-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+    background: transparent;
+  }
+  .fc-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 4px;
+    min-width: 170px;
+    max-height: 240px;
+    overflow-y: auto;
+    z-index: 20;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fc-menu[hidden] {
+    display: none;
+  }
+  .fc-menu-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 8px 2px;
+  }
+  .fc-menu-item {
+    background: transparent;
+    color: var(--text);
+    border: none;
+    text-align: left;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .fc-menu-item:hover { background: rgba(128,128,128,0.15); }
+  .fc-menu-item.current { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- <header>
+    <h1><img class="title-icon" src="LangBench.svg" alt=""> LangBench</h1>
+    <p class="subtitle"></p>
+  </header> -->
+
+  <div class="card" id="practiceCard">
+    <h2>Translate &amp; practice</h2>
+    <div class="controls-row">
+      <div class="field">
+        <label class="field-label" for="sourceLang">From</label>
+        <select id="sourceLang"></select>
+      </div>
+      <button class="swap-btn" id="swapBtn" title="Swap languages">⇄</button>
+      <div class="field">
+        <label class="field-label" for="targetLang">To</label>
+        <select id="targetLang"></select>
+      </div>
+    </div>
+    <div class="panels-two">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Notes</span>
+          <button class="secondary toggle-btn" id="clearNotesBtn">Clear</button>
+        </div>
+        <textarea id="notesText" class="notes-textarea" placeholder="Notes."></textarea>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Quick translator (for cheating)</span>
+          <div class="panel-head-actions">
+            <button class="secondary toggle-btn" id="clearQuickBtn">Clear</button>
+            <button class="toggle-btn" id="quickTranslateBtn">Translate</button>
+          </div>
+        </div>
+        <div class="quick-lang-row">
+          <span class="hint" id="quickDirectionHint"></span>
+          <button class="swap-btn" id="quickSwapBtn" title="Swap languages">⇄</button>
+        </div>
+        <textarea id="quickInput" class="quick-textarea" placeholder=""></textarea>
+        <div class="panel-body" id="quickOutput"></div>
+        <div class="status" id="quickStatus"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card" id="flashcardsCard">
+    <h2>Flashcards</h2>
+    <p class="fc-pair-label" id="fcPairLabel"></p>
+
+    <div class="fc-layout">
+      <div class="fc-playlists-col">
+        <div class="controls-row fc-playlist-add">
+          <input type="text" id="fcPlaylistInput" placeholder="New playlist name">
+          <button id="fcAddPlaylistBtn">Create</button>
+        </div>
+        <div class="fc-playlist-list" id="fcPlaylistList"></div>
+      </div>
+
+      <div class="fc-cards-col">
+        <div class="field fc-playlist-notes-field" id="fcPlaylistNotesField">
+          <label class="field-label" for="fcPlaylistNotes">Notes</label>
+          <textarea id="fcPlaylistNotes" class="fc-playlist-notes" placeholder="Notes for this playlist."></textarea>
+        </div>
+        <div id="fcSetupWrap">
+          <div class="controls-row">
+            <div class="field" style="flex:1; min-width:160px;">
+              <label class="field-label" for="fcFront">Front</label>
+              <input type="text" id="fcFront" placeholder="Front text">
+            </div>
+            <div class="field" style="flex:1; min-width:160px;">
+              <label class="field-label" for="fcBack">Back</label>
+              <input type="text" id="fcBack" placeholder="Back text">
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label class="field-label">&nbsp;</label>
+              <button id="fcAddBtn">Add card</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <button id="fcPlayBtn">Play</button>
+            <label class="fc-play-toggle" for="fcStartBackToggle">
+              <input type="checkbox" id="fcStartBackToggle">
+              Start with back side
+            </label>
+            <label class="fc-play-toggle" for="fcShuffleToggle">
+              <input type="checkbox" id="fcShuffleToggle">
+              Shuffle
+            </label>
+            <label class="fc-play-toggle" for="fcMaxCardsSelect">
+              Max cards
+              <select id="fcMaxCardsSelect">
+                <option value="0">All</option>
+                <option value="5">5</option>
+                <option value="10">10</option>
+                <option value="15">15</option>
+                <option value="20">20</option>
+                <option value="25">25</option>
+                <option value="30">30</option>
+              </select>
+            </label>
+            <span class="hint" id="fcPlayHint"></span>
+          </div>
+
+          <div class="controls-row">
+            <button class="secondary" id="fcResetCompletedBtn">Reset completed</button>
+          </div>
+
+          <div class="fc-list" id="fcList"></div>
+        </div>
+
+        <div id="fcPlayWrap" style="display:none;">
+          <div class="panel fc-play-panel">
+            <div class="fc-play-progress" id="fcPlayProgress"></div>
+            <div class="fc-play-card" id="fcPlayCard"></div>
+            <textarea id="fcPlayAttempt" class="fc-play-attempt" placeholder=""></textarea>
+            <div id="fcPlayResultWrap" style="display:none;">
+              <div class="score-line">Word match: <b id="fcPlayScoreNum">0%</b></div>
+              <div class="diff-output" id="fcPlayDiffOutput"></div>
+            </div>
+            <div class="controls-row fc-play-controls">
+              <button class="secondary" id="fcTurnBtn">Turn over</button>
+              <button class="secondary" id="fcNextBtn">Next</button>
+              <button id="fcCompleteBtn">Complete</button>
+              <button class="secondary" id="fcExitBtn">Exit</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const LANGUAGES = [
+    ["en", "English"], ["es", "Spanish"], ["fr", "French"], ["de", "German"],
+    ["it", "Italian"], ["pt", "Portuguese"], ["nl", "Dutch"], ["ru", "Russian"],
+    ["ja", "Japanese"], ["ko", "Korean"], ["zh", "Chinese"], ["ar", "Arabic"],
+    ["hi", "Hindi"], ["tr", "Turkish"], ["pl", "Polish"], ["sv", "Swedish"],
+    ["el", "Greek"], ["he", "Hebrew"], ["vi", "Vietnamese"], ["th", "Thai"],
+    ["id", "Indonesian"], ["cs", "Czech"], ["ro", "Romanian"], ["uk", "Ukrainian"],
+    ["fi", "Finnish"], ["da", "Danish"], ["no", "Norwegian"], ["hu", "Hungarian"]
+  ];
+
+  const sourceLangSel = document.getElementById("sourceLang");
+  const targetLangSel = document.getElementById("targetLang");
+  const swapBtn = document.getElementById("swapBtn");
+
+  const notesText = document.getElementById("notesText");
+  const clearNotesBtn = document.getElementById("clearNotesBtn");
+
+  const quickInput = document.getElementById("quickInput");
+  const quickTranslateBtn = document.getElementById("quickTranslateBtn");
+  const quickOutput = document.getElementById("quickOutput");
+  const quickStatus = document.getElementById("quickStatus");
+  const clearQuickBtn = document.getElementById("clearQuickBtn");
+  const quickSwapBtn = document.getElementById("quickSwapBtn");
+  const quickDirectionHint = document.getElementById("quickDirectionHint");
+
+  LANGUAGES.forEach(([code, name]) => {
+    const o1 = document.createElement("option");
+    o1.value = code; o1.textContent = name;
+    sourceLangSel.appendChild(o1);
+    const o2 = document.createElement("option");
+    o2.value = code; o2.textContent = name;
+    targetLangSel.appendChild(o2);
+  });
+  sourceLangSel.value = "en";
+  targetLangSel.value = "pt";
+
+  // Quick translator is restricted to the same two languages chosen above; this
+  // flag just picks which of the two is source vs. target.
+  let quickReversed = false;
+
+  function langName(code) {
+    const found = LANGUAGES.find(l => l[0] === code);
+    return found ? found[1] : code;
+  }
+  window.LL_langName = langName;
+
+  function getQuickDirection() {
+    return quickReversed
+      ? { source: targetLangSel.value, target: sourceLangSel.value }
+      : { source: sourceLangSel.value, target: targetLangSel.value };
+  }
+
+  function updateQuickHint() {
+    const { source, target } = getQuickDirection();
+    quickDirectionHint.textContent = langName(source) + " → " + langName(target);
+  }
+
+  swapBtn.addEventListener("click", () => {
+    const s = sourceLangSel.value;
+    sourceLangSel.value = targetLangSel.value;
+    targetLangSel.value = s;
+    updateQuickHint();
+  });
+
+  sourceLangSel.addEventListener("change", updateQuickHint);
+  targetLangSel.addEventListener("change", updateQuickHint);
+
+  function toggleQuickDirection() {
+    quickReversed = !quickReversed;
+    updateQuickHint();
+    quickInput.focus();
+  }
+
+  quickSwapBtn.addEventListener("click", toggleQuickDirection);
+
+  async function translateChunk(text, source, target) {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${source}|${target}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("Translation request failed (" + res.status + ")");
+    const data = await res.json();
+    if (!data || !data.responseData || typeof data.responseData.translatedText !== "string") {
+      throw new Error("Unexpected translation response");
+    }
+    return data.responseData.translatedText;
+  }
+
+  clearNotesBtn.addEventListener("click", () => {
+    notesText.value = "";
+    notesText.focus();
+  });
+
+  async function runQuickTranslate() {
+    const text = quickInput.value.trim();
+    if (!text) {
+      quickStatus.textContent = "Enter a phrase first.";
+      quickStatus.classList.add("error");
+      return;
+    }
+    quickStatus.classList.remove("error");
+    quickStatus.textContent = "Translating…";
+    quickTranslateBtn.disabled = true;
+    try {
+      const { source, target } = getQuickDirection();
+      quickOutput.textContent = await translateChunk(text, source, target);
+      quickStatus.textContent = "";
+    } catch (err) {
+      quickStatus.textContent = "Error: " + err.message;
+      quickStatus.classList.add("error");
+    } finally {
+      quickTranslateBtn.disabled = false;
+    }
+  }
+
+  quickTranslateBtn.addEventListener("click", runQuickTranslate);
+
+  quickInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      runQuickTranslate();
+    } else if (e.key === "#" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      toggleQuickDirection();
+    }
+  });
+
+  clearQuickBtn.addEventListener("click", () => {
+    quickInput.value = "";
+    quickOutput.textContent = "";
+    quickStatus.textContent = "";
+    quickStatus.classList.remove("error");
+    quickInput.focus();
+  });
+
+  updateQuickHint();
+})();
+
+(function () {
+  const CARDS_KEY = "langbench_flashcards";
+  const PLAYLISTS_KEY = "langbench_playlists";
+  const DEFAULT_PLAYLIST_PREFIX = "qr:";
+  const LEGACY_DEFAULT_PLAYLIST_ID = "quick-reference";
+
+  // A slow, deliberate second click on an already-selected playlist name
+  // triggers rename (like Explorer/Finder) — must be slower than a real
+  // double-click but not so slow it looks like an unrelated click.
+  const RENAME_CLICK_MIN_MS = 400;
+  const RENAME_CLICK_MAX_MS = 1500;
+
+  const sourceLangSel = document.getElementById("sourceLang");
+  const targetLangSel = document.getElementById("targetLang");
+  const fcPairLabel = document.getElementById("fcPairLabel");
+
+  const fcFront = document.getElementById("fcFront");
+  const fcBack = document.getElementById("fcBack");
+  const fcAddBtn = document.getElementById("fcAddBtn");
+  const fcPlayBtn = document.getElementById("fcPlayBtn");
+  const fcPlayHint = document.getElementById("fcPlayHint");
+  const fcResetCompletedBtn = document.getElementById("fcResetCompletedBtn");
+  const fcList = document.getElementById("fcList");
+
+  const fcPlaylistInput = document.getElementById("fcPlaylistInput");
+  const fcAddPlaylistBtn = document.getElementById("fcAddPlaylistBtn");
+  const fcPlaylistList = document.getElementById("fcPlaylistList");
+  const fcPlaylistNotes = document.getElementById("fcPlaylistNotes");
+  const fcPlaylistNotesField = document.getElementById("fcPlaylistNotesField");
+
+  const fcSetupWrap = document.getElementById("fcSetupWrap");
+  const fcPlayWrap = document.getElementById("fcPlayWrap");
+  const fcPlayProgress = document.getElementById("fcPlayProgress");
+  const fcPlayCard = document.getElementById("fcPlayCard");
+  const fcPlayAttempt = document.getElementById("fcPlayAttempt");
+  const fcPlayResultWrap = document.getElementById("fcPlayResultWrap");
+  const fcPlayScoreNum = document.getElementById("fcPlayScoreNum");
+  const fcPlayDiffOutput = document.getElementById("fcPlayDiffOutput");
+  const fcPlayControls = document.querySelector(".fc-play-controls");
+  const fcTurnBtn = document.getElementById("fcTurnBtn");
+  const fcNextBtn = document.getElementById("fcNextBtn");
+  const fcCompleteBtn = document.getElementById("fcCompleteBtn");
+  const fcExitBtn = document.getElementById("fcExitBtn");
+  const fcStartBackToggle = document.getElementById("fcStartBackToggle");
+  const fcShuffleToggle = document.getElementById("fcShuffleToggle");
+  const fcMaxCardsSelect = document.getElementById("fcMaxCardsSelect");
+
+  // The two languages chosen at the top act as an unordered "folder" that
+  // every playlist is filed under — swapping source/target must resolve to
+  // the same key, so it's built by sorting the codes rather than joining
+  // them positionally.
+  function currentPairKey() {
+    return [sourceLangSel.value, targetLangSel.value].sort().join("|");
+  }
+
+  function pairLabel(pairKey) {
+    return pairKey.split("|").map(code => (
+      window.LL_langName ? window.LL_langName(code) : code.toUpperCase()
+    )).join(" ↔ ");
+  }
+
+  function defaultPlaylistId(pairKey) {
+    return DEFAULT_PLAYLIST_PREFIX + pairKey;
+  }
+
+  function ensureDefaultPlaylistForPair(pairKey) {
+    const id = defaultPlaylistId(pairKey);
+    if (!playlists.some(p => p.id === id)) {
+      playlists.push({ id, name: "Quick reference", langPair: pairKey, notes: "" });
+      savePlaylists();
+    }
+    return id;
+  }
+
+  let activePairKey = currentPairKey();
+
+  // Each card: { id, front, back, completedFront, completedBack, playlistId }.
+  // The two completed flags track review completion separately per
+  // first-shown side, since knowing front->back doesn't imply knowing
+  // back->front.
+  let cards = loadCards();
+  // Each playlist: { id, name, langPair, notes }
+  let playlists = loadPlaylists();
+
+  // --- one-time migration from the pre-language-pair version, where a
+  // single fixed-id "Quick reference" playlist held every card ---
+  let migratedPlaylists = false;
+  let migratedCards = false;
+
+  const legacyDefault = playlists.find(p => p.id === LEGACY_DEFAULT_PLAYLIST_ID);
+  if (legacyDefault) {
+    const newId = defaultPlaylistId(activePairKey);
+    cards.forEach(c => {
+      if (c.playlistId === LEGACY_DEFAULT_PLAYLIST_ID) { c.playlistId = newId; migratedCards = true; }
+    });
+    legacyDefault.id = newId;
+    if (!legacyDefault.langPair) legacyDefault.langPair = activePairKey;
+    migratedPlaylists = true;
+  }
+  playlists.forEach(p => {
+    if (!p.langPair) { p.langPair = activePairKey; migratedPlaylists = true; }
+    if (p.notes === undefined) { p.notes = ""; migratedPlaylists = true; }
+  });
+  cards.forEach(c => {
+    if (!c.playlistId) { c.playlistId = defaultPlaylistId(activePairKey); migratedCards = true; }
+    // Legacy single "completed" flag predates per-side tracking — it only
+    // ever meant "completed with the front shown first".
+    if (c.completedFront === undefined || c.completedBack === undefined) {
+      c.completedFront = !!c.completed;
+      c.completedBack = false;
+      delete c.completed;
+      migratedCards = true;
+    }
+  });
+
+  if (migratedPlaylists) savePlaylists();
+  if (migratedCards) saveCards();
+
+  ensureDefaultPlaylistForPair(activePairKey);
+
+  // The site always opens on the default playlist for the active pair.
+  let selectedPlaylistId = defaultPlaylistId(activePairKey);
+
+  let renamingPlaylistId = null;
+  let lastPlaylistClick = { id: null, time: 0 };
+
+  // Which card field (if any) is currently being edited inline in the list.
+  let editingCard = null; // { id, field: "front"|"back" }
+
+  // Play-session state, only meaningful while fcPlayWrap is visible.
+  let playQueue = [];
+  let playIndex = 0;
+  let playShowingBack = false;
+  // Whether the next play session should reveal the back side first —
+  // drives which of the two per-card completion flags is read/written.
+  let playStartWithBack = false;
+  // Whether the next play session should present cards in randomized order.
+  let playShuffle = false;
+  // Cap on cards per session (0 = no cap) — the subset is always chosen by
+  // shuffling first, so a capped session is a random sample of the deck.
+  let playMaxCards = 0;
+  // The "active deck": once a capped session draws its N cards, that same
+  // set of card ids keeps getting reused (re-shuffled each play) across
+  // sessions until every card in it is completed, then a fresh N is drawn.
+  let activeDeckIds = null;
+  let activeDeckPlaylistId = null;
+  let activeDeckField = null;
+  // Whether the current card's attempt has been checked (diff shown) —
+  // gates the plain-Enter "advance to next card" shortcut in the attempt box.
+  let playAttemptChecked = false;
+
+  function activeCompletedField() {
+    return playStartWithBack ? "completedBack" : "completedFront";
+  }
+
+  function loadCards() {
+    try {
+      const raw = localStorage.getItem(CARDS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function saveCards() {
+    try {
+      localStorage.setItem(CARDS_KEY, JSON.stringify(cards));
+    } catch (err) {
+      // Storage unavailable (e.g. private browsing quota) — fail silently,
+      // cards still work for the current session.
+    }
+  }
+
+  function loadPlaylists() {
+    try {
+      const raw = localStorage.getItem(PLAYLISTS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function savePlaylists() {
+    try {
+      localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(playlists));
+    } catch (err) {
+      // Storage unavailable — fail silently.
+    }
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function escapeAttr(s) {
+    return escapeHtml(s).replace(/"/g, "&quot;");
+  }
+
+  function tokenize(text) {
+    return text.trim().split(/\s+/).filter(Boolean);
+  }
+
+  function normalize(word) {
+    return word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  }
+
+  // Word-level LCS diff — mirrors the Translate & practice implementation
+  // (kept separate rather than shared, per the two IIFEs' decoupling).
+  function diffWords(reference, attempt) {
+    const refTokens = tokenize(reference);
+    const attTokens = tokenize(attempt);
+    const refNorm = refTokens.map(normalize);
+    const attNorm = attTokens.map(normalize);
+
+    const n = refTokens.length, m = attTokens.length;
+    const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        if (refNorm[i] === attNorm[j]) {
+          dp[i][j] = dp[i + 1][j + 1] + 1;
+        } else {
+          dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+    }
+
+    const ops = [];
+    let i = 0, j = 0;
+    while (i < n && j < m) {
+      if (refNorm[i] === attNorm[j]) {
+        ops.push({ type: "equal", text: refTokens[i] });
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        ops.push({ type: "delete", text: refTokens[i] });
+        i++;
+      } else {
+        ops.push({ type: "insert", text: attTokens[j] });
+        j++;
+      }
+    }
+    while (i < n) { ops.push({ type: "delete", text: refTokens[i] }); i++; }
+    while (j < m) { ops.push({ type: "insert", text: attTokens[j] }); j++; }
+    return ops;
+  }
+
+  function renderAll() {
+    updatePairLabel();
+    renderPlaylists();
+    renderList();
+    renderPlaylistNotes();
+  }
+
+  function renderPlaylistNotes() {
+    const playlist = playlists.find(p => p.id === selectedPlaylistId);
+    fcPlaylistNotes.value = playlist ? (playlist.notes || "") : "";
+  }
+
+  function updatePairLabel() {
+    fcPairLabel.textContent = "Playlists for " + pairLabel(activePairKey);
+  }
+
+  function playlistsForActivePair() {
+    return playlists.filter(p => p.langPair === activePairKey);
+  }
+
+  function renderPlaylists() {
+    fcPlaylistList.innerHTML = playlistsForActivePair().map(p => {
+      const total = cards.filter(c => c.playlistId === p.id).length;
+      const completedFront = cards.filter(c => c.playlistId === p.id && c.completedFront).length;
+      const completedBack = cards.filter(c => c.playlistId === p.id && c.completedBack).length;
+      const isActive = p.id === selectedPlaylistId;
+      const nameHtml = renamingPlaylistId === p.id
+        ? `<input type="text" class="fc-playlist-rename-input" data-id="${p.id}" value="${escapeAttr(p.name)}">`
+        : `<span class="fc-playlist-name" data-id="${p.id}">${escapeHtml(p.name)}</span>`;
+      return `
+        <div class="fc-playlist-item${isActive ? " active" : ""}" data-id="${p.id}">
+          ${nameHtml}
+          <span class="fc-playlist-count">${completedFront}:${completedBack}/${total}</span>
+        </div>
+      `;
+    }).join("");
+
+    if (renamingPlaylistId) {
+      const input = fcPlaylistList.querySelector(`.fc-playlist-rename-input[data-id="${renamingPlaylistId}"]`);
+      if (input) { input.focus(); input.select(); }
+    }
+  }
+
+  function playlistMenuOptions(card) {
+    return playlistsForActivePair().map(p => `
+      <button class="fc-menu-item${p.id === card.playlistId ? " current" : ""}" data-action="move" data-card="${card.id}" data-playlist="${p.id}">${p.id === card.playlistId ? "✓ " : ""}${escapeHtml(p.name)}</button>
+    `).join("");
+  }
+
+  function renderList() {
+    const completedField = activeCompletedField();
+    const visibleCards = cards.filter(c => c.playlistId === selectedPlaylistId);
+    const completedCount = visibleCards.filter(c => c[completedField]).length;
+    const remaining = visibleCards.length - completedCount;
+    fcPlayHint.textContent = visibleCards.length
+      ? `${remaining} to review, ${completedCount} completed`
+      : "";
+
+    if (!visibleCards.length) {
+      fcList.innerHTML = `<div class="fc-empty">No flashcards in this playlist yet — add one above.</div>`;
+      return;
+    }
+
+    fcList.innerHTML = visibleCards.slice().reverse().map(c => {
+      const frontHtml = (editingCard && editingCard.id === c.id && editingCard.field === "front")
+        ? `<input type="text" class="fc-item-edit-input fc-item-front-input" data-id="${c.id}" data-field="front" value="${escapeAttr(c.front)}">`
+        : `<span class="fc-item-front" data-id="${c.id}" data-field="front">${escapeHtml(c.front)}</span>`;
+      const backHtml = (editingCard && editingCard.id === c.id && editingCard.field === "back")
+        ? `<input type="text" class="fc-item-edit-input fc-item-back-input" data-id="${c.id}" data-field="back" value="${escapeAttr(c.back)}">`
+        : `<span class="fc-item-back" data-id="${c.id}" data-field="back">${escapeHtml(c.back)}</span>`;
+      return `
+      <div class="fc-item${c[completedField] ? " completed" : ""}" data-id="${c.id}">
+        <div class="fc-item-text">
+          ${frontHtml}
+          ${backHtml}
+        </div>
+        <div class="fc-item-actions">
+          ${c[completedField] ? `<button class="fc-badge" data-action="uncomplete" data-id="${c.id}" title="Remove completed status">Completed</button>` : ""}
+          <div class="fc-menu-wrap">
+            <button class="fc-menu-btn" data-action="menu-toggle" data-id="${c.id}" title="Move to playlist">⋯</button>
+            <div class="fc-menu" data-menu-for="${c.id}" hidden>
+              <div class="fc-menu-label">Move to</div>
+              ${playlistMenuOptions(c)}
+            </div>
+          </div>
+          <button class="fc-delete-btn" data-action="delete" data-id="${c.id}">Remove</button>
+        </div>
+      </div>
+    `;
+    }).join("");
+
+    if (editingCard) {
+      const input = fcList.querySelector(`.fc-item-edit-input[data-id="${editingCard.id}"][data-field="${editingCard.field}"]`);
+      if (input) { input.focus(); input.select(); }
+    }
+  }
+
+  function closeAllMenus() {
+    fcList.querySelectorAll(".fc-menu").forEach(m => m.hidden = true);
+  }
+
+  fcAddBtn.addEventListener("click", () => {
+    const front = fcFront.value.trim();
+    const back = fcBack.value.trim();
+    if (!front || !back) return;
+    cards.push({
+      id: Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+      front,
+      back,
+      completedFront: false,
+      completedBack: false,
+      playlistId: selectedPlaylistId
+    });
+    saveCards();
+    renderAll();
+    fcFront.value = "";
+    fcBack.value = "";
+    fcFront.focus();
+  });
+
+  [fcFront, fcBack].forEach(input => {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") fcAddBtn.click();
+    });
+  });
+
+  fcResetCompletedBtn.addEventListener("click", () => {
+    cards.forEach(c => {
+      if (c.playlistId === selectedPlaylistId) {
+        c.completedFront = false;
+        c.completedBack = false;
+      }
+    });
+    activeDeckIds = null;
+    saveCards();
+    renderAll();
+  });
+
+  fcList.addEventListener("click", (e) => {
+    const menuToggle = e.target.closest("[data-action='menu-toggle']");
+    if (menuToggle) {
+      e.stopPropagation();
+      const id = menuToggle.getAttribute("data-id");
+      const menu = fcList.querySelector(`.fc-menu[data-menu-for="${id}"]`);
+      const wasOpen = menu && !menu.hidden;
+      closeAllMenus();
+      if (menu) menu.hidden = wasOpen;
+      return;
+    }
+
+    const moveBtn = e.target.closest("[data-action='move']");
+    if (moveBtn) {
+      const cardId = moveBtn.getAttribute("data-card");
+      const targetPlaylistId = moveBtn.getAttribute("data-playlist");
+      const card = cards.find(c => c.id === cardId);
+      if (card) card.playlistId = targetPlaylistId;
+      saveCards();
+      renderAll();
+      return;
+    }
+
+    const delBtn = e.target.closest("[data-action='delete']");
+    if (delBtn) {
+      const id = delBtn.getAttribute("data-id");
+      cards = cards.filter(c => c.id !== id);
+      saveCards();
+      renderAll();
+      return;
+    }
+
+    const uncompleteBtn = e.target.closest("[data-action='uncomplete']");
+    if (uncompleteBtn) {
+      const id = uncompleteBtn.getAttribute("data-id");
+      const card = cards.find(c => c.id === id);
+      if (card) card[activeCompletedField()] = false;
+      saveCards();
+      renderAll();
+      return;
+    }
+
+    const textEl = e.target.closest(".fc-item-front, .fc-item-back");
+    if (textEl) {
+      startEditCard(textEl.getAttribute("data-id"), textEl.getAttribute("data-field"));
+    }
+  });
+
+  function startEditCard(id, field) {
+    editingCard = { id, field };
+    renderList();
+  }
+
+  function commitEditCard(input) {
+    const id = input.getAttribute("data-id");
+    const field = input.getAttribute("data-field");
+    const value = input.value.trim();
+    const card = cards.find(c => c.id === id);
+    if (card && value) card[field] = value;
+    editingCard = null;
+    saveCards();
+    renderList();
+  }
+
+  function cancelEditCard() {
+    editingCard = null;
+    renderList();
+  }
+
+  fcList.addEventListener("keydown", (e) => {
+    const input = e.target.closest(".fc-item-edit-input");
+    if (!input) return;
+    if (e.key === "Enter") commitEditCard(input);
+    else if (e.key === "Escape") cancelEditCard();
+  });
+
+  fcList.addEventListener("blur", (e) => {
+    const input = e.target.closest && e.target.closest(".fc-item-edit-input");
+    if (input) commitEditCard(input);
+  }, true);
+
+  document.addEventListener("click", closeAllMenus);
+
+  fcAddPlaylistBtn.addEventListener("click", () => {
+    const name = fcPlaylistInput.value.trim();
+    if (!name) return;
+    const id = "pl-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    playlists.push({ id, name, langPair: activePairKey, notes: "" });
+    savePlaylists();
+    selectedPlaylistId = id;
+    fcPlaylistInput.value = "";
+    if (fcPlayWrap.style.display !== "none") exitPlayMode();
+    renderAll();
+  });
+
+  fcPlaylistInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") fcAddPlaylistBtn.click();
+  });
+
+  fcPlaylistNotes.addEventListener("input", () => {
+    const playlist = playlists.find(p => p.id === selectedPlaylistId);
+    if (!playlist) return;
+    playlist.notes = fcPlaylistNotes.value;
+    savePlaylists();
+  });
+
+  function startRenamePlaylist(id) {
+    renamingPlaylistId = id;
+    renderPlaylists();
+  }
+
+  function commitRenamePlaylist(input) {
+    const id = input.getAttribute("data-id");
+    const newName = input.value.trim();
+    const playlist = playlists.find(p => p.id === id);
+    if (playlist && newName) playlist.name = newName;
+    renamingPlaylistId = null;
+    savePlaylists();
+    renderPlaylists();
+  }
+
+  function cancelRenamePlaylist() {
+    renamingPlaylistId = null;
+    renderPlaylists();
+  }
+
+  fcPlaylistList.addEventListener("click", (e) => {
+    const nameEl = e.target.closest(".fc-playlist-name");
+    const item = e.target.closest(".fc-playlist-item");
+    if (!item) return;
+    const id = item.getAttribute("data-id");
+
+    if (nameEl) {
+      const now = Date.now();
+      const elapsed = now - lastPlaylistClick.time;
+      if (id === selectedPlaylistId && lastPlaylistClick.id === id &&
+          elapsed >= RENAME_CLICK_MIN_MS && elapsed <= RENAME_CLICK_MAX_MS) {
+        lastPlaylistClick = { id: null, time: 0 };
+        startRenamePlaylist(id);
+        return;
+      }
+      lastPlaylistClick = { id, time: now };
+    }
+
+    if (selectedPlaylistId !== id) {
+      selectedPlaylistId = id;
+      if (fcPlayWrap.style.display !== "none") exitPlayMode();
+      renderAll();
+    }
+  });
+
+  fcPlaylistList.addEventListener("keydown", (e) => {
+    const input = e.target.closest(".fc-playlist-rename-input");
+    if (!input) return;
+    if (e.key === "Enter") commitRenamePlaylist(input);
+    else if (e.key === "Escape") cancelRenamePlaylist();
+  });
+
+  fcPlaylistList.addEventListener("blur", (e) => {
+    const input = e.target.closest && e.target.closest(".fc-playlist-rename-input");
+    if (input) commitRenamePlaylist(input);
+  }, true);
+
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function enterPlayMode() {
+    const completedField = activeCompletedField();
+    const pool = cards.filter(c => c.playlistId === selectedPlaylistId && !c[completedField]);
+    if (!pool.length) {
+      fcPlayHint.textContent = "No cards to play — add some or all are completed.";
+      activeDeckIds = null;
+      return;
+    }
+
+    if (playMaxCards > 0) {
+      const deckValid = activeDeckIds && activeDeckPlaylistId === selectedPlaylistId && activeDeckField === completedField;
+      let deckCards = deckValid ? pool.filter(c => activeDeckIds.includes(c.id)) : [];
+      if (!deckCards.length) {
+        // Deck is missing, stale, or fully completed — draw a fresh random N.
+        deckCards = shuffleArray(pool.slice()).slice(0, playMaxCards);
+        activeDeckIds = deckCards.map(c => c.id);
+        activeDeckPlaylistId = selectedPlaylistId;
+        activeDeckField = completedField;
+      }
+      shuffleArray(deckCards);
+      playQueue = deckCards;
+    } else {
+      activeDeckIds = null;
+      playQueue = pool;
+      if (playShuffle) shuffleArray(playQueue);
+    }
+
+    playIndex = 0;
+    playShowingBack = playStartWithBack;
+    fcPlaylistNotesField.style.display = "none";
+    fcSetupWrap.style.display = "none";
+    fcPlayWrap.style.display = "block";
+    renderPlayCard();
+  }
+
+  function exitPlayMode() {
+    fcPlayWrap.style.display = "none";
+    fcPlaylistNotesField.style.display = "";
+    fcSetupWrap.style.display = "block";
+    renderList();
+  }
+
+  // The attempt box always targets whichever side isn't currently displayed,
+  // so it tracks manual turns too, not just the session's start side.
+  function currentPlayReference() {
+    const card = playQueue[playIndex];
+    if (!card) return "";
+    return playShowingBack ? card.front : card.back;
+  }
+
+  function resetPlayAttempt() {
+    fcPlayAttempt.value = "";
+    fcPlayResultWrap.style.display = "none";
+    fcPlayDiffOutput.innerHTML = "";
+    playAttemptChecked = false;
+  }
+
+  function checkPlayAttempt() {
+    if (playIndex >= playQueue.length) return;
+    const reference = currentPlayReference();
+    const attempt = fcPlayAttempt.value;
+    const ops = diffWords(reference, attempt);
+
+    let correct = 0, total = 0;
+    const html = ops.map(op => {
+      if (op.type === "equal") {
+        correct++; total++;
+        return `<span class="good">${escapeHtml(op.text)}</span>`;
+      } else if (op.type === "delete") {
+        total++;
+        return `<span class="bad">${escapeHtml(op.text)}</span>`;
+      } else {
+        return `<span class="extra">${escapeHtml(op.text)}</span>`;
+      }
+    }).join(" ");
+
+    const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+    fcPlayScoreNum.textContent = pct + "%";
+    fcPlayDiffOutput.innerHTML = html || "<em>(nothing to compare)</em>";
+    fcPlayResultWrap.style.display = "block";
+    playAttemptChecked = true;
+  }
+
+  function renderPlayCard() {
+    resetPlayAttempt();
+    // Clear any leftover flash animation from a prior completion — otherwise
+    // it can replay when the wrap's display toggles (e.g. starting a new
+    // session) even though no card was just completed.
+    fcPlayCard.classList.remove("flash-complete");
+    if (playIndex >= playQueue.length) {
+      fcPlayProgress.textContent = "Session complete";
+      fcPlayCard.classList.remove("back");
+      fcPlayCard.textContent = "No more cards to review.";
+      fcPlayControls.querySelectorAll("button").forEach(b => b.style.display = "none");
+      fcExitBtn.style.display = "";
+      fcExitBtn.textContent = "Back to list";
+      fcPlayAttempt.style.display = "none";
+      renderPlaylists();
+      return;
+    }
+    fcPlayAttempt.style.display = "";
+    fcPlayControls.querySelectorAll("button").forEach(b => b.style.display = "");
+    fcExitBtn.textContent = "Exit";
+
+    const card = playQueue[playIndex];
+    fcPlayProgress.textContent = `Card ${playIndex + 1} of ${playQueue.length}`;
+    fcPlayCard.textContent = playShowingBack ? card.back : card.front;
+    fcPlayCard.classList.toggle("back", playShowingBack);
+  }
+
+  function turnCard() {
+    playShowingBack = !playShowingBack;
+    renderPlayCard();
+  }
+
+  function nextCard() {
+    playIndex++;
+    playShowingBack = playStartWithBack;
+    renderPlayCard();
+  }
+
+  function flashCardComplete() {
+    fcPlayCard.classList.remove("flash-complete");
+    // Force reflow so the animation restarts if triggered again quickly.
+    void fcPlayCard.offsetWidth;
+    fcPlayCard.classList.add("flash-complete");
+  }
+
+  function completeCard() {
+    const card = playQueue[playIndex];
+    if (card) {
+      const target = cards.find(c => c.id === card.id);
+      if (target) target[activeCompletedField()] = true;
+      saveCards();
+    }
+    playIndex++;
+    playShowingBack = playStartWithBack;
+    renderPlayCard();
+    flashCardComplete();
+  }
+
+  fcPlayBtn.addEventListener("click", enterPlayMode);
+  fcExitBtn.addEventListener("click", exitPlayMode);
+  fcTurnBtn.addEventListener("click", turnCard);
+  fcNextBtn.addEventListener("click", nextCard);
+  fcCompleteBtn.addEventListener("click", completeCard);
+
+  fcPlayAttempt.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.key === "Enter") {
+      e.preventDefault();
+      if (playAttemptChecked) {
+        completeCard();
+        if (fcPlayAttempt.style.display !== "none") fcPlayAttempt.focus();
+      } else {
+        checkPlayAttempt();
+      }
+    } else if (e.key === "Enter" && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && playAttemptChecked) {
+      e.preventDefault();
+      nextCard();
+      if (fcPlayAttempt.style.display !== "none") fcPlayAttempt.focus();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable) return;
+
+    if (fcPlayWrap.style.display === "none") {
+      // On the list view (e.g. right after finishing a session), right
+      // arrow or enter jumps straight back into a new play session.
+      if (e.key === "ArrowRight" || e.key === "Enter") {
+        e.preventDefault();
+        fcPlayBtn.click();
+        if (fcPlayAttempt.style.display !== "none") fcPlayAttempt.focus();
+      }
+      return;
+    }
+
+    // Left arrow always exits — both mid-session and on the "no more
+    // cards to review" screen, where it doubles as "Back to list".
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      exitPlayMode();
+      return;
+    }
+    if (playIndex >= playQueue.length) {
+      // On the "no more cards to review" screen, right arrow or enter
+      // restarts — equivalent to exiting and hitting Play again.
+      if (e.key === "ArrowRight" || e.key === "Enter") {
+        e.preventDefault();
+        exitPlayMode();
+        enterPlayMode();
+        if (fcPlayAttempt.style.display !== "none") fcPlayAttempt.focus();
+      }
+      return;
+    }
+    switch (e.key) {
+      case "ArrowDown":
+        e.preventDefault();
+        turnCard();
+        break;
+      case "ArrowRight":
+        e.preventDefault();
+        nextCard();
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        completeCard();
+        break;
+    }
+  });
+
+  fcStartBackToggle.addEventListener("change", () => {
+    playStartWithBack = fcStartBackToggle.checked;
+    renderAll();
+  });
+
+  fcShuffleToggle.addEventListener("change", () => {
+    playShuffle = fcShuffleToggle.checked;
+  });
+
+  fcMaxCardsSelect.addEventListener("change", () => {
+    playMaxCards = parseInt(fcMaxCardsSelect.value, 10) || 0;
+    activeDeckIds = null;
+  });
+
+  function switchToPair(pairKey) {
+    activePairKey = pairKey;
+    selectedPlaylistId = ensureDefaultPlaylistForPair(pairKey);
+    if (fcPlayWrap.style.display !== "none") exitPlayMode();
+    renderAll();
+  }
+
+  function handleLangSelectionChange() {
+    const pairKey = currentPairKey();
+    if (pairKey !== activePairKey) switchToPair(pairKey);
+  }
+
+  // Swapping source/target doesn't change the pair key (it's unordered), so
+  // only the dropdowns themselves need watching, not the swap button.
+  sourceLangSel.addEventListener("change", handleLangSelectionChange);
+  targetLangSel.addEventListener("change", handleLangSelectionChange);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
